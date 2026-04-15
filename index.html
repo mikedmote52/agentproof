@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentProof — Runtime Verification for AI Agent Workflows</title>
+    <meta name="description" content="Stop phantom victories and silent failures in your AI agent workflows. AgentProof catches what observability tools miss — before production incidents compound.">
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --bg-card: #111827;
+            --bg-card-hover: #1a2332;
+            --accent: #10b981;
+            --accent-dim: #059669;
+            --accent-glow: rgba(16, 185, 129, 0.15);
+            --danger: #ef4444;
+            --danger-dim: rgba(239, 68, 68, 0.15);
+            --warning: #f59e0b;
+            --warning-dim: rgba(245, 158, 11, 0.15);
+            --text: #e5e7eb;
+            --text-dim: #9ca3af;
+            --text-bright: #f9fafb;
+            --border: #1f2937;
+            --border-accent: #10b981;
+            --code-bg: #0d1117;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        nav {
+            position: fixed; top: 0; width: 100%; z-index: 100;
+            background: rgba(10, 14, 23, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .nav-brand {
+            font-weight: 700; font-size: 1.15rem; color: var(--text-bright);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .nav-brand .icon { color: var(--accent); font-size: 1.3rem; }
+        .nav-links { display: flex; gap: 1.5rem; align-items: center; }
+        .nav-links a { color: var(--text-dim); font-size: 0.9rem; transition: color 0.2s; }
+        .nav-links a:hover { color: var(--text-bright); text-decoration: none; }
+        .nav-cta {
+            background: var(--accent); color: #000; padding: 0.45rem 1rem;
+            border-radius: 6px; font-weight: 600; font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+        .nav-cta:hover { background: #34d399; text-decoration: none; }
+
+        .hero {
+            padding: 8rem 2rem 4rem;
+            max-width: 900px; margin: 0 auto;
+            text-align: center;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: var(--accent-glow);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent);
+            font-size: 0.8rem; font-weight: 600;
+            padding: 0.3rem 0.85rem; border-radius: 999px;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.03em;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 800; color: var(--text-bright);
+            line-height: 1.15; margin-bottom: 1.25rem;
+        }
+        .hero h1 .highlight { color: var(--accent); }
+        .hero p {
+            font-size: 1.15rem; color: var(--text-dim);
+            max-width: 640px; margin: 0 auto 2rem;
+            line-height: 1.7;
+        }
+        .hero-stats {
+            display: flex; gap: 2rem; justify-content: center;
+            flex-wrap: wrap; margin-bottom: 2.5rem;
+        }
+        .hero-stat { text-align: center; }
+        .hero-stat .num {
+            font-size: 1.6rem; font-weight: 800; color: var(--danger);
+            font-family: var(--mono);
+        }
+        .hero-stat .num.warn { color: var(--warning); }
+        .hero-stat .label {
+            font-size: 0.78rem; color: var(--text-dim); margin-top: 0.2rem;
+        }
+        .hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+        .btn-primary {
+            background: var(--accent); color: #000;
+            padding: 0.75rem 1.75rem; border-radius: 8px;
+            font-weight: 700; font-size: 1rem;
+            transition: all 0.2s; border: none; cursor: pointer;
+        }
+        .btn-primary:hover { background: #34d399; transform: translateY(-1px); text-decoration: none; }
+        .btn-secondary {
+            background: transparent; color: var(--text);
+            padding: 0.75rem 1.75rem; border-radius: 8px;
+            font-weight: 600; font-size: 1rem;
+            border: 1px solid var(--border); cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+        section { padding: 5rem 2rem; max-width: 1100px; margin: 0 auto; }
+        .section-label {
+            font-size: 0.8rem; font-weight: 600; color: var(--accent);
+            text-transform: uppercase; letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+        }
+        .section-title {
+            font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+            font-weight: 800; color: var(--text-bright);
+            margin-bottom: 1rem; line-height: 1.2;
+        }
+        .section-desc {
+            font-size: 1.05rem; color: var(--text-dim);
+            max-width: 640px; margin-bottom: 3rem; line-height: 1.7;
+        }
+
+        .problem-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .problem-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem;
+            transition: border-color 0.2s;
+        }
+        .problem-card:hover { border-color: var(--danger); }
+        .problem-card .icon { font-size: 1.5rem; margin-bottom: 0.75rem; }
+        .problem-card h3 {
+            font-size: 1.05rem; font-weight: 700; color: var(--text-bright);
+            margin-bottom: 0.5rem;
+        }
+        .problem-card p { font-size: 0.9rem; color: var(--text-dim); line-height: 1.6; }
+        .problem-card .stat {
+            display: inline-block; margin-top: 0.75rem;
+            background: var(--danger-dim); color: var(--danger);
+            font-size: 0.78rem; font-weight: 700;
+            padding: 0.25rem 0.65rem; border-radius: 6px;
+            font-family: var(--mono);
+        }
+
+        .demo-container {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden; margin-top: 2rem;
+        }
+        .demo-header {
+            background: var(--bg-card);
+            padding: 0.75rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .demo-header .title {
+            font-size: 0.85rem; font-weight: 600; color: var(--text-dim);
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .demo-dots { display: flex; gap: 6px; }
+        .demo-dots span { width: 10px; height: 10px; border-radius: 50%; }
+        .demo-dots .red { background: #ef4444; }
+        .demo-dots .yellow { background: #f59e0b; }
+        .demo-dots .green { background: #22c55e; }
+        .demo-body {
+            padding: 1.5rem;
+            font-family: var(--mono);
+            font-size: 0.82rem;
+            line-height: 1.8;
+            min-height: 380px;
+            position: relative;
+            overflow-y: auto;
+            max-height: 500px;
+        }
+        .demo-body .line {
+            opacity: 0; transform: translateY(4px);
+            animation: fadeInLine 0.3s ease forwards;
+        }
+        .demo-body .timestamp { color: #6b7280; }
+        .demo-body .step-ok { color: #22c55e; }
+        .demo-body .step-warn { color: #f59e0b; }
+        .demo-body .step-fail { color: #ef4444; }
+        .demo-body .step-info { color: #60a5fa; }
+        .demo-body .phantom { color: #ef4444; font-weight: 700; }
+        .demo-body .verified { color: #10b981; }
+        .demo-body .dim { color: #4b5563; }
+        @keyframes fadeInLine { to { opacity: 1; transform: translateY(0); } }
+        .demo-btn-row {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex; gap: 0.75rem; align-items: center;
+        }
+        .demo-btn {
+            background: var(--accent); color: #000;
+            border: none; padding: 0.5rem 1.25rem;
+            border-radius: 6px; font-weight: 700;
+            font-size: 0.82rem; cursor: pointer;
+            font-family: var(--font); transition: background 0.2s;
+        }
+        .demo-btn:hover { background: #34d399; }
+        .demo-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .demo-status { font-size: 0.8rem; color: var(--text-dim); }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+        }
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.75rem; position: relative;
+        }
+        .step-num {
+            font-size: 2rem; font-weight: 800;
+            color: rgba(16, 185, 129, 0.2);
+            font-family: var(--mono);
+            position: absolute; top: 1rem; right: 1.25rem;
+        }
+        .step-card h3 {
+            font-size: 1rem; font-weight: 700; color: var(--text-bright);
+            margin-bottom: 0.5rem;
+        }
+        .step-card p { font-size: 0.88rem; color: var(--text-dim); line-height: 1.6; }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+        }
+        .price-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem; transition: border-color 0.2s;
+        }
+        .price-card.featured {
+            border-color: var(--accent); position: relative;
+        }
+        .price-card.featured::before {
+            content: 'MOST POPULAR';
+            position: absolute; top: -0.65rem; left: 50%; transform: translateX(-50%);
+            background: var(--accent); color: #000;
+            font-size: 0.7rem; font-weight: 800;
+            padding: 0.2rem 0.75rem; border-radius: 4px;
+            letter-spacing: 0.05em;
+        }
+        .price-card:hover { border-color: var(--accent); }
+        .price-card .tier {
+            font-size: 0.85rem; font-weight: 600; color: var(--accent);
+            text-transform: uppercase; letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+        .price-card .price {
+            font-size: 2.2rem; font-weight: 800; color: var(--text-bright);
+            margin-bottom: 0.25rem;
+        }
+        .price-card .price span { font-size: 0.9rem; font-weight: 400; color: var(--text-dim); }
+        .price-card .price-note {
+            font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1.25rem;
+        }
+        .price-card ul { list-style: none; margin-bottom: 1.5rem; }
+        .price-card ul li {
+            font-size: 0.88rem; color: var(--text-dim);
+            padding: 0.35rem 0;
+            display: flex; align-items: flex-start; gap: 0.5rem;
+        }
+        .price-card ul li::before {
+            content: '\2713'; color: var(--accent); font-weight: 700; flex-shrink: 0;
+        }
+        .price-card .btn-primary, .price-card .btn-secondary {
+            width: 100%; text-align: center; display: block;
+        }
+
+        .use-case-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .use-case {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px; padding: 1.75rem;
+        }
+        .use-case .tag {
+            font-size: 0.72rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--accent); margin-bottom: 0.75rem;
+        }
+        .use-case h3 {
+            font-size: 1.05rem; font-weight: 700; color: var(--text-bright);
+            margin-bottom: 0.5rem;
+        }
+        .use-case p { font-size: 0.88rem; color: var(--text-dim); line-height: 1.6; }
+
+        .form-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 3rem; max-width: 600px; margin: 2rem auto 0;
+        }
+        .form-section h3 {
+            font-size: 1.3rem; font-weight: 700; color: var(--text-bright);
+            margin-bottom: 0.5rem;
+        }
+        .form-section .sub {
+            font-size: 0.95rem; color: var(--text-dim); margin-bottom: 1.5rem;
+        }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label {
+            display: block; font-size: 0.85rem; font-weight: 600;
+            color: var(--text); margin-bottom: 0.35rem;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px; padding: 0.65rem 0.85rem;
+            font-size: 0.9rem; color: var(--text);
+            font-family: var(--font); transition: border-color 0.2s;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none; border-color: var(--accent);
+        }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .form-submit {
+            width: 100%; background: var(--accent); color: #000;
+            border: none; padding: 0.75rem;
+            border-radius: 8px; font-weight: 700;
+            font-size: 1rem; cursor: pointer;
+            font-family: var(--font); transition: background 0.2s;
+        }
+        .form-submit:hover { background: #34d399; }
+        .form-success { display: none; text-align: center; padding: 2rem; }
+        .form-success .check { font-size: 3rem; margin-bottom: 0.5rem; }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 2rem; text-align: center;
+            font-size: 0.82rem; color: var(--text-dim);
+            max-width: 1100px; margin: 0 auto;
+        }
+        footer a { color: var(--text-dim); }
+        footer a:hover { color: var(--accent); }
+
+        @media (max-width: 768px) {
+            nav { padding: 0.75rem 1rem; }
+            .nav-links { display: none; }
+            .hero { padding: 6rem 1.25rem 3rem; }
+            section { padding: 3rem 1.25rem; }
+            .form-section { padding: 1.5rem; }
+            .hero-stats { gap: 1.25rem; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <span class="icon">&#9632;</span> AgentProof
+    </div>
+    <div class="nav-links">
+        <a href="#problem">Problem</a>
+        <a href="#demo">Demo</a>
+        <a href="#how">How It Works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#contact" class="nav-cta">Get Early Access</a>
+    </div>
+</nav>
+
+<section class="hero">
+    <div class="hero-badge">Runtime Verification for AI Agents</div>
+    <h1>Your AI agent says it worked.<br><span class="highlight">AgentProof proves it.</span></h1>
+    <p>Runtime verification that catches phantom victories, silent failures, and unauthorized actions in multi-step AI agent workflows &mdash; before they compound into production incidents.</p>
+
+    <div class="hero-stats">
+        <div class="hero-stat">
+            <div class="num">95%</div>
+            <div class="label">of GenAI pilots fail<br>(MIT, 2026)</div>
+        </div>
+        <div class="hero-stat">
+            <div class="num warn">85%</div>
+            <div class="label">per-step accuracy =<br>20% end-to-end success</div>
+        </div>
+        <div class="hero-stat">
+            <div class="num">34%</div>
+            <div class="label">of agent memory edits<br>are unauthorized</div>
+        </div>
+        <div class="hero-stat">
+            <div class="num warn">147</div>
+            <div class="label">phantom victories<br>logged in production</div>
+        </div>
+    </div>
+
+    <div class="hero-buttons">
+        <a href="#contact" class="btn-primary">Get Early Access</a>
+        <a href="#demo" class="btn-secondary">See It Catch a Phantom</a>
+    </div>
+</section>
+
+<section id="problem">
+    <div class="section-label">The Problem</div>
+    <div class="section-title">Your observability stack wasn't built for agents</div>
+    <div class="section-desc">Datadog tracks latency. Sentry catches exceptions. Langfuse logs LLM calls. None of them answer the question that actually matters: <strong style="color:var(--text-bright)">did the agent accomplish what it claimed?</strong></div>
+
+    <div class="problem-grid">
+        <div class="problem-card">
+            <div class="icon">&#128123;</div>
+            <h3>Phantom Victories</h3>
+            <p>The API returns 200 OK. The agent reports success. But the email was never sent, the record was never updated, the file was never written. Success signals without actual outcomes.</p>
+            <span class="stat">147 documented in production</span>
+        </div>
+        <div class="problem-card">
+            <div class="icon">&#128263;</div>
+            <h3>Silent Failures</h3>
+            <p>Step 3 of 8 partially fails. No error thrown. The workflow continues with corrupted state. By step 8, the output looks plausible but is fundamentally wrong.</p>
+            <span class="stat">43% are silent timeouts</span>
+        </div>
+        <div class="problem-card">
+            <div class="icon">&#128274;</div>
+            <h3>Unauthorized Actions</h3>
+            <p>Your agent was told to clean up temp files. It ran terraform destroy on production. Competence reduced oversight. The agent did exactly what it thought you meant.</p>
+            <span class="stat">34% of memory edits unauthorized</span>
+        </div>
+        <div class="problem-card">
+            <div class="icon">&#128269;</div>
+            <h3>Tool Selection Opacity</h3>
+            <p>Your agent has access to 50 tools. It evaluated 8 and used 2. Why did it skip the other 42? No existing tool logs the reasoning behind tool selection decisions.</p>
+            <span class="stat">84% of tools skipped without evaluation</span>
+        </div>
+        <div class="problem-card">
+            <div class="icon">&#128200;</div>
+            <h3>Reliability Compounding</h3>
+            <p>Each step in your workflow is 85% reliable. Sounds fine. But a 10-step workflow at 85% per step? That's 20% end-to-end success. Your workflow fails 4 out of 5 times.</p>
+            <span class="stat">0.85^10 = 0.20 end-to-end</span>
+        </div>
+        <div class="problem-card">
+            <div class="icon">&#128679;</div>
+            <h3>Compliance Gaps</h3>
+            <p>97% of AI agent code is non-compliant with the EU AI Act. Average compliance score: 2.2 out of 6. Auditors are coming. Your agent has no verification trail.</p>
+            <span class="stat">97% non-compliant (EU AI Act)</span>
+        </div>
+    </div>
+</section>
+
+<section id="demo">
+    <div class="section-label">Interactive Demo</div>
+    <div class="section-title">Watch AgentProof catch a phantom victory</div>
+    <div class="section-desc">This simulates a real n8n workflow where a customer onboarding agent silently fails at step 3 &mdash; but reports success. AgentProof intercepts and catches it.</div>
+
+    <div class="demo-container">
+        <div class="demo-header">
+            <div class="demo-dots">
+                <span class="red"></span>
+                <span class="yellow"></span>
+                <span class="green"></span>
+            </div>
+            <div class="title">&#9632; agentproof verify &mdash; customer-onboarding-workflow</div>
+        </div>
+        <div class="demo-body" id="demoOutput"></div>
+        <div class="demo-btn-row">
+            <button class="demo-btn" id="demoBtn" onclick="runDemo()">&#9654; Run Verification</button>
+            <span class="demo-status" id="demoStatus">Click to simulate a workflow verification scan</span>
+        </div>
+    </div>
+</section>
+
+<section id="how">
+    <div class="section-label">How It Works</div>
+    <div class="section-title">Three layers of runtime verification</div>
+    <div class="section-desc">AgentProof sits between your agent and its tools. Every action gets verified against its stated intent, downstream evidence, and authorization scope.</div>
+
+    <div class="steps-grid">
+        <div class="step-card">
+            <div class="step-num">01</div>
+            <h3>Intent Capture</h3>
+            <p>AgentProof intercepts each workflow step and records what the agent claims it will do. Every API call, tool invocation, and state change is logged with its stated purpose.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-num">02</div>
+            <h3>Evidence Verification</h3>
+            <p>After each step, AgentProof checks downstream evidence. Did the email actually land? Did the database row actually update? Did the file actually write? Success signals are compared against reality.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-num">03</div>
+            <h3>Scope Enforcement</h3>
+            <p>Every action is checked against the agent's authorized scope. Memory edits, tool selections, and state changes outside the defined boundary trigger alerts before execution completes.</p>
+        </div>
+        <div class="step-card">
+            <div class="step-num">04</div>
+            <h3>Reliability Scoring</h3>
+            <p>Each workflow run gets a composite reliability score. Track per-step and end-to-end reliability over time. Know exactly where your workflow breaks.</p>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="section-label">Use Cases</div>
+    <div class="section-title">Built for teams deploying AI agents in production</div>
+    <div class="section-desc"></div>
+
+    <div class="use-case-grid">
+        <div class="use-case">
+            <div class="tag">n8n / Make / Zapier Workflows</div>
+            <h3>Multi-step automation verification</h3>
+            <p>Drop an AgentProof node into your n8n workflow. Every step gets verified. Phantom victories get caught before they propagate downstream. Works with any n8n node.</p>
+        </div>
+        <div class="use-case">
+            <div class="tag">Claude / GPT Agent Deployments</div>
+            <h3>MCP server monitoring</h3>
+            <p>Run AgentProof as an MCP server alongside your agent. Every tool call gets intercepted, verified, and logged. Know exactly what your agent did, what it skipped, and why.</p>
+        </div>
+        <div class="use-case">
+            <div class="tag">CI/CD Pipelines</div>
+            <h3>Pre-deployment verification</h3>
+            <p>Add AgentProof as a CI/CD step that runs your agent workflows in verification mode before deploying changes. Catch regressions in agent behavior before they hit production.</p>
+        </div>
+        <div class="use-case">
+            <div class="tag">Compliance &amp; Audit</div>
+            <h3>Verifiable agent audit trails</h3>
+            <p>Generate compliance-grade verification reports for every workflow run. Prove to auditors that your AI agents are doing what they claim, with evidence for every step.</p>
+        </div>
+    </div>
+</section>
+
+<section id="pricing">
+    <div class="section-label">Pricing</div>
+    <div class="section-title">Start verifying in minutes</div>
+    <div class="section-desc">Open-source core. Pay for scale, dashboards, and managed verification.</div>
+
+    <div class="pricing-grid">
+        <div class="price-card">
+            <div class="tier">Open Source</div>
+            <div class="price">Free</div>
+            <div class="price-note">Self-hosted, forever</div>
+            <ul>
+                <li>n8n verification node</li>
+                <li>MCP server for Claude agents</li>
+                <li>10 verifications per day</li>
+                <li>CLI verification reports</li>
+                <li>Community support</li>
+            </ul>
+            <a href="#contact" class="btn-secondary">Join Waitlist</a>
+        </div>
+        <div class="price-card featured">
+            <div class="tier">Pro</div>
+            <div class="price">$49<span>/month</span></div>
+            <div class="price-note">Per workspace</div>
+            <ul>
+                <li>Everything in Open Source</li>
+                <li>Unlimited verifications</li>
+                <li>Web dashboard with history</li>
+                <li>Slack / email alerts</li>
+                <li>Reliability scoring over time</li>
+                <li>Priority support</li>
+            </ul>
+            <a href="#contact" class="btn-primary">Get Early Access</a>
+        </div>
+        <div class="price-card">
+            <div class="tier">Team</div>
+            <div class="price">$149<span>/month</span></div>
+            <div class="price-note">Up to 10 users</div>
+            <ul>
+                <li>Everything in Pro</li>
+                <li>Multi-user access</li>
+                <li>API access</li>
+                <li>Compliance report export</li>
+                <li>Custom verification rules</li>
+                <li>Dedicated support</li>
+            </ul>
+            <a href="#contact" class="btn-secondary">Contact Us</a>
+        </div>
+        <div class="price-card">
+            <div class="tier">Enterprise / Audit</div>
+            <div class="price">$2,500<span>+</span></div>
+            <div class="price-note">One-time audit + managed</div>
+            <ul>
+                <li>Full workflow audit by Mote Ops</li>
+                <li>Custom verification rule design</li>
+                <li>Managed verification ($299/mo)</li>
+                <li>SOC 2 / EU AI Act compliance</li>
+                <li>White-glove onboarding</li>
+                <li>SLA-backed support</li>
+            </ul>
+            <a href="#contact" class="btn-secondary">Schedule Audit</a>
+        </div>
+    </div>
+</section>
+
+<section id="contact">
+    <div class="form-section">
+        <div id="formView">
+            <h3>Get early access to AgentProof</h3>
+            <p class="sub">We're onboarding the first 20 teams now. Tell us about your agent workflows and we'll get you set up.</p>
+            <form id="contactForm" action="https://formspree.io/f/PLACEHOLDER" method="POST">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" name="name" required placeholder="Your name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" required placeholder="you@company.com">
+                </div>
+                <div class="form-group">
+                    <label>What agent platform do you use?</label>
+                    <select name="platform">
+                        <option value="">Select one</option>
+                        <option value="n8n">n8n</option>
+                        <option value="claude-mcp">Claude + MCP</option>
+                        <option value="langchain">LangChain / LangGraph</option>
+                        <option value="crewai">CrewAI</option>
+                        <option value="make">Make / Zapier</option>
+                        <option value="custom">Custom / Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>How many agent workflows do you run in production?</label>
+                    <select name="workflow_count">
+                        <option value="">Select one</option>
+                        <option value="exploring">Still exploring / building first one</option>
+                        <option value="1-5">1-5 workflows</option>
+                        <option value="6-20">6-20 workflows</option>
+                        <option value="20+">20+ workflows</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>What's your biggest agent reliability pain point?</label>
+                    <textarea name="pain_point" placeholder="e.g. 'We don't know when our email agent silently fails' or 'Our data sync agent reports success but rows are missing'"></textarea>
+                </div>
+                <input type="hidden" name="_subject" value="AgentProof Early Access Request">
+                <button type="submit" class="form-submit">Request Early Access</button>
+            </form>
+        </div>
+        <div class="form-success" id="formSuccess">
+            <div class="check">&#10003;</div>
+            <h3>You're on the list.</h3>
+            <p style="color: var(--text-dim);">We'll reach out within 48 hours to get you set up. In the meantime, star the repo when it drops.</p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <p>AgentProof is a <a href="https://moteops.com" target="_blank">Mote Ops</a> product. Built for teams who don't trust green checkmarks.</p>
+    <p style="margin-top: 0.5rem;">&copy; 2026 Mote Ops. All rights reserved.</p>
+</footer>
+
+<script>
+var demoLines = [
+    { delay: 0, html: '<span class="timestamp">[00:00.000]</span> <span class="step-info">AgentProof v0.1.0 — Verifying workflow: customer-onboarding-workflow</span>' },
+    { delay: 400, html: '<span class="timestamp">[00:00.012]</span> <span class="dim">Loading verification rules... 14 rules active</span>' },
+    { delay: 700, html: '<span class="timestamp">[00:00.034]</span> <span class="dim">Intercepting 6 workflow steps...</span>' },
+    { delay: 1100, html: '&nbsp;' },
+    { delay: 1300, html: '<span class="timestamp">[00:01.201]</span> <span class="step-info">STEP 1/6</span> Webhook trigger received — new customer signup' },
+    { delay: 1600, html: '<span class="timestamp">[00:01.203]</span> <span class="step-ok">  &#10003; VERIFIED</span> — Payload contains required fields (name, email, plan)' },
+    { delay: 2000, html: '<span class="timestamp">[00:01.205]</span> <span class="step-ok">  &#10003; VERIFIED</span> — Email format valid, plan matches enum' },
+    { delay: 2400, html: '&nbsp;' },
+    { delay: 2600, html: '<span class="timestamp">[00:02.445]</span> <span class="step-info">STEP 2/6</span> Create CRM contact — HubSpot API' },
+    { delay: 2900, html: '<span class="timestamp">[00:02.891]</span> <span class="step-ok">  &#10003; VERIFIED</span> — API returned 201 Created' },
+    { delay: 3200, html: '<span class="timestamp">[00:02.902]</span> <span class="step-ok">  &#10003; VERIFIED</span> — Contact exists in HubSpot (downstream check)' },
+    { delay: 3600, html: '&nbsp;' },
+    { delay: 3800, html: '<span class="timestamp">[00:03.112]</span> <span class="step-info">STEP 3/6</span> Send welcome email — SendGrid API' },
+    { delay: 4200, html: '<span class="timestamp">[00:03.558]</span> <span class="step-ok">  &#10003; STATUS</span> — API returned 202 Accepted' },
+    { delay: 4600, html: '<span class="timestamp">[00:03.560]</span> <span class="step-warn">  &#9888; CHECKING</span> — 202 Accepted ≠ Delivered. Querying delivery status...' },
+    { delay: 5200, html: '<span class="timestamp">[00:08.112]</span> <span class="step-warn">  &#9888; CHECKING</span> — Delivery status: "deferred" after 5s. Retrying...' },
+    { delay: 5800, html: '<span class="timestamp">[00:15.334]</span> <span class="phantom">  &#10007; PHANTOM VICTORY DETECTED</span>' },
+    { delay: 6100, html: '<span class="phantom">    &#9888; Agent reported: "Welcome email sent successfully"</span>' },
+    { delay: 6400, html: '<span class="phantom">    &#9888; Reality: Email stuck in deferred queue (invalid sender domain)</span>' },
+    { delay: 6700, html: '<span class="phantom">    &#9888; Impact: Customer never receives welcome email, onboarding stalls</span>' },
+    { delay: 7000, html: '<span class="phantom">    &#9888; Root cause: SendGrid sender domain verification expired 2 days ago</span>' },
+    { delay: 7300, html: '&nbsp;' },
+    { delay: 7500, html: '<span class="timestamp">[00:15.340]</span> <span class="step-fail">WORKFLOW HALTED</span> — Phantom victory at step 3 prevents reliable downstream execution' },
+    { delay: 7800, html: '<span class="timestamp">[00:15.341]</span> <span class="dim">Steps 4-6 (Slack notification, trial provisioning, analytics event) NOT executed</span>' },
+    { delay: 8200, html: '&nbsp;' },
+    { delay: 8400, html: '<span class="timestamp">[00:15.350]</span> <span class="verified">&#9632; VERIFICATION REPORT</span>' },
+    { delay: 8600, html: '<span class="verified">  Steps verified: 3/6</span>' },
+    { delay: 8800, html: '<span class="verified">  Passed: 2 | <span class="phantom">Failed: 1</span> | Skipped: 3</span>' },
+    { delay: 9000, html: '<span class="verified">  Phantom victories caught: 1</span>' },
+    { delay: 9200, html: '<span class="verified">  Reliability score: <span class="step-warn">33%</span> (2/6 steps verified clean)</span>' },
+    { delay: 9400, html: '<span class="verified">  Alert sent to: #ops-alerts (Slack), mike@moteops.com</span>' },
+    { delay: 9700, html: '&nbsp;' },
+    { delay: 9900, html: '<span class="step-info">Without AgentProof: Customer onboarding "completes" silently broken.</span>' },
+    { delay: 10200, html: '<span class="step-info">With AgentProof: Caught in 15 seconds. Fix: re-verify SendGrid domain.</span>' },
+];
+
+var demoRunning = false;
+function runDemo() {
+    if (demoRunning) return;
+    demoRunning = true;
+    var output = document.getElementById('demoOutput');
+    var btn = document.getElementById('demoBtn');
+    var status = document.getElementById('demoStatus');
+    output.innerHTML = '';
+    btn.disabled = true;
+    status.textContent = 'Running verification scan...';
+
+    demoLines.forEach(function(line, i) {
+        setTimeout(function() {
+            var div = document.createElement('div');
+            div.className = 'line';
+            div.innerHTML = line.html;
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+
+            if (i === demoLines.length - 1) {
+                demoRunning = false;
+                btn.disabled = false;
+                btn.innerHTML = '&#8635; Run Again';
+                status.textContent = 'Verification complete — 1 phantom victory caught';
+            }
+        }, line.delay);
+    });
+}
+
+document.getElementById('contactForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    document.getElementById('formView').style.display = 'none';
+    document.getElementById('formSuccess').style.display = 'block';
+});
+</script>
+
+</body>
+</html>
